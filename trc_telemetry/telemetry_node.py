@@ -5,15 +5,15 @@ Wi-Fi 送信ノードがこれを購読する。回線ごとに送る項目と�
 
 購読:
   /localization/pose  geometry_msgs/PoseWithCovarianceStamped  推定位置・向き（map 座標）
-  /odometry/global    nav_msgs/Odometry           速さ
-  /gps/filtered       sensor_msgs/NavSatFix       推定位置（緯度経度）
-  /heading/imu        sensor_msgs/Imu             向きが決まったか（heading_init が出し始めたら決まった）
+  /localization/odometry/global    nav_msgs/Odometry           速さ
+  /localization/gps/filtered       sensor_msgs/NavSatFix       推定位置（緯度経度）
+  /localization/heading/imu        sensor_msgs/Imu             向きが決まったか（heading_init が出し始めたら決まった）
   /drive/mode         trc_msgs/DriveMode          走行モード
-  /gnss/quality       std_msgs/UInt8              測位の種類（gnss_adapter）
+  /localization/gnss/quality       std_msgs/UInt8              測位の種類（gnss_adapter）
   /diagnostics        diagnostic_msgs/DiagnosticArray  gnss_fix の受信機の診断（fix_mode・重大度）
-  /mission/status     std_msgs/String             ミッションの状態
-  /drive/battery      sensor_msgs/BatteryState    電源電圧
-  /estop/active       std_msgs/Bool               緊急停止中か
+  /navigation/mission/status     std_msgs/String             ミッションの状態
+  /wheel/battery      sensor_msgs/BatteryState    電源電圧
+  /wheel/estop       std_msgs/Bool               緊急停止中か
 出力:
   /telemetry/state    trc_msgs/RoverState（rate [Hz]、既定 1 Hz）。分からない値は NaN か空
 """
@@ -74,15 +74,15 @@ class Telemetry(Node):
         self.pub = self.create_publisher(RoverState, '/telemetry/state', 10)
         self.create_subscription(PoseWithCovarianceStamped, '/localization/pose',
                                  lambda m: setattr(self, 'pose', m.pose.pose), 10)
-        self.create_subscription(Odometry, '/odometry/global', self.on_odom, 10)
-        self.create_subscription(NavSatFix, '/gps/filtered', lambda m: setattr(self, 'fix', m), 10)
-        self.create_subscription(Imu, '/heading/imu', lambda m: setattr(self, 'heading_ready', True), 10)
+        self.create_subscription(Odometry, '/localization/odometry/global', self.on_odom, 10)
+        self.create_subscription(NavSatFix, '/localization/gps/filtered', lambda m: setattr(self, 'fix', m), 10)
+        self.create_subscription(Imu, '/localization/heading/imu', lambda m: setattr(self, 'heading_ready', True), 10)
         self.create_subscription(DriveMode, '/drive/mode', lambda m: setattr(self, 'mode', m.mode), LATCHED)
-        self.create_subscription(UInt8, '/gnss/quality', lambda m: setattr(self, 'quality', m.data), 10)
+        self.create_subscription(UInt8, '/localization/gnss/quality', lambda m: setattr(self, 'quality', m.data), 10)
         self.create_subscription(DiagnosticArray, '/diagnostics', self.on_diag, 10)
-        self.create_subscription(String, '/mission/status', lambda m: setattr(self, 'mission', m.data), LATCHED)
-        self.create_subscription(BatteryState, '/drive/battery', lambda m: setattr(self, 'voltage', m.voltage), 10)
-        self.create_subscription(Bool, '/estop/active', lambda m: setattr(self, 'estop', m.data), 10)
+        self.create_subscription(String, '/navigation/mission/status', lambda m: setattr(self, 'mission', m.data), LATCHED)
+        self.create_subscription(BatteryState, '/wheel/battery', lambda m: setattr(self, 'voltage', m.voltage), 10)
+        self.create_subscription(Bool, '/wheel/estop', lambda m: setattr(self, 'estop', m.data), 10)
         self.create_timer(1.0 / rate, self.publish)
 
     def on_odom(self, msg: Odometry):
